@@ -1,9 +1,5 @@
 # burn-mlx
 
-[![Crates.io](https://img.shields.io/crates/v/burn-mlx.svg)](https://crates.io/crates/burn-mlx)
-[![Documentation](https://docs.rs/burn-mlx/badge.svg)](https://docs.rs/burn-mlx)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-
 **MLX backend for Burn** — native Apple Silicon GPU acceleration for deep learning.
 
 This crate provides a [Burn](https://github.com/tracel-ai/burn) backend using Apple's [MLX](https://github.com/ml-explore/mlx) framework, enabling high-performance machine learning on M1/M2/M3/M4 Macs.
@@ -27,8 +23,8 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-burn-mlx = "0.1"
-burn = "0.16"
+burn-mlx = { git = "https://github.com/smallstepman/burn-mlx" }
+burn = "0.21.0-pre.3"
 ```
 
 ## Quick Start
