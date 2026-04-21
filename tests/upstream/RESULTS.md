@@ -258,7 +258,7 @@ Counted by panic-message occurrence in `FIRST_RUN.log`:
   interpolation, `lu_decomposition`, `outer`, `unfold4d`, `median` with
   indices** — not provided by MLX; would need a CPU/emulated fallback.
 
-### Likely port bugs (fix in `crates/burn-mlx-local/src/`)
+### Likely port bugs (fix in `src/`)
 
 High-impact, concentrated in a few files:
 
