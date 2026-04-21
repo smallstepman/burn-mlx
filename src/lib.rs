@@ -45,16 +45,17 @@
 //! // Now you can use automatic differentiation with MLX
 //! ```
 
+mod backend;
 mod device;
 mod element;
-mod tensor;
-mod backend;
+mod mlx_shims;
 mod ops;
+mod tensor;
 
 // Public exports
-pub use backend::{Mlx, MlxTensorPrimitive, MlxQuantizedTensorPrimitive};
+pub use backend::{Mlx, MlxQuantizedTensorPrimitive, MlxTensorPrimitive};
 pub use device::MlxDevice;
-pub use element::{MlxElement, FloatMlxElement};
+pub use element::{FloatMlxElement, MlxElement};
 pub use tensor::MlxTensor;
 
 /// Half-precision (f16) MLX backend for faster inference on Apple Silicon.
@@ -71,7 +72,7 @@ pub mod mlx {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use burn_tensor::{Tensor, TensorData, Shape};
+    use burn_tensor::{Shape, Tensor, TensorData};
 
     #[test]
     fn test_device_creation() {
@@ -108,7 +109,7 @@ mod tests {
         // Test from_data
         let data = TensorData::from([1.0f32, 2.0, 3.0, 4.0]);
         let tensor: Tensor<Mlx, 1> = Tensor::from_data(data, &device);
-        assert_eq!(tensor.shape().dims, [4]);
+        assert_eq!(tensor.shape().as_slice(), [4]);
     }
 
     #[test]
@@ -123,10 +124,10 @@ mod tests {
         let prod = a.clone() * b.clone();
         let quot = a / b;
 
-        assert_eq!(sum.shape().dims, [2, 2]);
-        assert_eq!(diff.shape().dims, [2, 2]);
-        assert_eq!(prod.shape().dims, [2, 2]);
-        assert_eq!(quot.shape().dims, [2, 2]);
+        assert_eq!(sum.shape().as_slice(), [2, 2]);
+        assert_eq!(diff.shape().as_slice(), [2, 2]);
+        assert_eq!(prod.shape().as_slice(), [2, 2]);
+        assert_eq!(quot.shape().as_slice(), [2, 2]);
     }
 
     #[test]
@@ -137,7 +138,20 @@ mod tests {
         let b: Tensor<Mlx, 2> = Tensor::from_data([[1.0f32, 2.0], [3.0, 4.0], [5.0, 6.0]], &device);
 
         let c = a.matmul(b);
-        assert_eq!(c.shape().dims, [2, 2]);
+        assert_eq!(c.shape().as_slice(), [2, 2]);
+    }
+
+    #[test]
+    fn test_burn_backend_matmul_into_data() {
+        let device = MlxDevice::default();
+
+        let a: Tensor<Mlx, 2> = Tensor::from_data([[1.0f32, 2.0, 3.0], [4.0, 5.0, 6.0]], &device);
+        let b: Tensor<Mlx, 2> = Tensor::from_data([[1.0f32, 2.0], [3.0, 4.0], [5.0, 6.0]], &device);
+
+        let c = a.matmul(b);
+        let data = c.into_data().convert::<f32>().into_vec::<f32>().unwrap();
+
+        assert_eq!(data, vec![22.0, 28.0, 49.0, 64.0]);
     }
 
     #[test]
@@ -150,9 +164,9 @@ mod tests {
         let sigmoid = burn_tensor::activation::sigmoid(x.clone());
         let softmax = burn_tensor::activation::softmax(x.clone(), 0);
 
-        assert_eq!(relu.shape().dims, [4]);
-        assert_eq!(sigmoid.shape().dims, [4]);
-        assert_eq!(softmax.shape().dims, [4]);
+        assert_eq!(relu.shape().as_slice(), [4]);
+        assert_eq!(sigmoid.shape().as_slice(), [4]);
+        assert_eq!(softmax.shape().as_slice(), [4]);
     }
 
     #[test]
@@ -163,10 +177,8 @@ mod tests {
 
         // Create a 4D tensor: [N, C, H, W] = [1, 1, 4, 4]
         let data: Vec<f32> = (0..16).map(|x| x as f32).collect();
-        let x: Tensor<Mlx, 4> = Tensor::from_data(
-            TensorData::new(data, Shape::new([1, 1, 4, 4])),
-            &device
-        );
+        let x: Tensor<Mlx, 4> =
+            Tensor::from_data(TensorData::new(data, Shape::new([1, 1, 4, 4])), &device);
 
         // Apply avg_pool2d with kernel_size=2, stride=2
         let pooled = Mlx::<f32>::avg_pool2d(
@@ -190,10 +202,8 @@ mod tests {
 
         // Create a 4D tensor: [N, C, H, W] = [1, 1, 4, 4]
         let data: Vec<f32> = (0..16).map(|x| x as f32).collect();
-        let x: Tensor<Mlx, 4> = Tensor::from_data(
-            TensorData::new(data, Shape::new([1, 1, 4, 4])),
-            &device
-        );
+        let x: Tensor<Mlx, 4> =
+            Tensor::from_data(TensorData::new(data, Shape::new([1, 1, 4, 4])), &device);
 
         // Apply max_pool2d with kernel_size=2, stride=2
         let pooled = Mlx::<f32>::max_pool2d(
@@ -217,10 +227,8 @@ mod tests {
 
         // Create a 4D tensor: [N, C, H, W] = [1, 1, 4, 4]
         let data: Vec<f32> = (0..16).map(|x| x as f32).collect();
-        let x: Tensor<Mlx, 4> = Tensor::from_data(
-            TensorData::new(data, Shape::new([1, 1, 4, 4])),
-            &device
-        );
+        let x: Tensor<Mlx, 4> =
+            Tensor::from_data(TensorData::new(data, Shape::new([1, 1, 4, 4])), &device);
 
         // Apply max_pool2d_with_indices with kernel_size=2, stride=2
         let result = Mlx::<f32>::max_pool2d_with_indices(
@@ -247,20 +255,11 @@ mod tests {
 
         // Create a 3D tensor: [N, C, L] = [1, 2, 8]
         let data: Vec<f32> = (0..16).map(|x| x as f32).collect();
-        let x: Tensor<Mlx, 3> = Tensor::from_data(
-            TensorData::new(data, Shape::new([1, 2, 8])),
-            &device
-        );
+        let x: Tensor<Mlx, 3> =
+            Tensor::from_data(TensorData::new(data, Shape::new([1, 2, 8])), &device);
 
         // Apply avg_pool1d with kernel_size=2, stride=2
-        let pooled = Mlx::<f32>::avg_pool1d(
-            x.into_primitive().tensor(),
-            2,
-            2,
-            0,
-            true,
-            false,
-        );
+        let pooled = Mlx::<f32>::avg_pool1d(x.into_primitive().tensor(), 2, 2, 0, true, false);
 
         let shape = pooled.shape();
         assert_eq!(shape, vec![1, 2, 4]);
@@ -274,20 +273,11 @@ mod tests {
 
         // Create a 3D tensor: [N, C, L] = [1, 2, 8]
         let data: Vec<f32> = (0..16).map(|x| x as f32).collect();
-        let x: Tensor<Mlx, 3> = Tensor::from_data(
-            TensorData::new(data, Shape::new([1, 2, 8])),
-            &device
-        );
+        let x: Tensor<Mlx, 3> =
+            Tensor::from_data(TensorData::new(data, Shape::new([1, 2, 8])), &device);
 
         // Apply max_pool1d with kernel_size=2, stride=2
-        let pooled = Mlx::<f32>::max_pool1d(
-            x.into_primitive().tensor(),
-            2,
-            2,
-            0,
-            1,
-            false,
-        );
+        let pooled = Mlx::<f32>::max_pool1d(x.into_primitive().tensor(), 2, 2, 0, 1, false);
 
         let shape = pooled.shape();
         assert_eq!(shape, vec![1, 2, 4]);

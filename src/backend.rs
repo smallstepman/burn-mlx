@@ -1,8 +1,8 @@
 //! MLX Backend implementation for Burn.
 
-use burn_tensor::backend::{Backend, ExecutionError};
-use burn_tensor::{DType, TensorMetadata};
+use burn_tensor::backend::{Backend, DTypeUsage, DTypeUsageSet, ExecutionError};
 use burn_tensor::quantization::QuantScheme;
+use burn_tensor::{DType, TensorMetadata};
 use mlx_rs::Array;
 use std::marker::PhantomData;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -55,7 +55,7 @@ impl TensorMetadata for MlxTensorPrimitive {
             mlx_rs::Dtype::Float64 => DType::F64,
             mlx_rs::Dtype::Int32 => DType::I32,
             mlx_rs::Dtype::Int64 => DType::I64,
-            mlx_rs::Dtype::Bool => DType::Bool,
+            mlx_rs::Dtype::Bool => DType::Bool(burn_tensor::BoolDType::Native),
             _ => DType::F32, // Default fallback
         }
     }
@@ -133,7 +133,9 @@ impl<F: FloatMlxElement> std::fmt::Debug for Mlx<F> {
 
 impl<F: FloatMlxElement> Default for Mlx<F> {
     fn default() -> Self {
-        Self { _phantom: PhantomData }
+        Self {
+            _phantom: PhantomData,
+        }
     }
 }
 
@@ -169,13 +171,6 @@ impl<F: FloatMlxElement> Backend for Mlx<F> {
         let _ = mlx_rs::random::seed(seed);
     }
 
-    fn supports_dtype(_device: &Self::Device, dtype: DType) -> bool {
-        matches!(
-            dtype,
-            DType::F32 | DType::F64 | DType::F16 | DType::BF16 | DType::I32 | DType::I64 | DType::Bool
-        )
-    }
-
     fn sync(_device: &Self::Device) -> Result<(), ExecutionError> {
         let stream = mlx_rs::Stream::default();
         let status = unsafe { mlx_sys::mlx_synchronize(stream.as_ptr()) };
@@ -186,6 +181,27 @@ impl<F: FloatMlxElement> Backend for Mlx<F> {
                 reason: "MLX stream synchronization failed".into(),
             })
         }
+    }
+
+    fn dtype_usage(_device: &Self::Device, dtype: DType) -> DTypeUsageSet {
+        if matches!(
+            dtype,
+            DType::F32
+                | DType::F64
+                | DType::F16
+                | DType::BF16
+                | DType::I32
+                | DType::I64
+                | DType::Bool(_)
+        ) {
+            DTypeUsage::general()
+        } else {
+            DTypeUsageSet::empty()
+        }
+    }
+
+    fn device_count(_type_id: u16) -> usize {
+        1
     }
 }
 
