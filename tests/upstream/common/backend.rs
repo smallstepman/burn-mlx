@@ -1,7 +1,7 @@
 use ctor::ctor;
 use super::{FloatElem, IntElem};
 
-pub type TestBackend = burn_mlx_local::Mlx;
+pub type TestBackend = burn_mlx::Mlx;
 
 #[ctor]
 fn init_device_settings() {

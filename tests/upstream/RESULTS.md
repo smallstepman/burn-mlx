@@ -1,7 +1,7 @@
 # Upstream Burn Tensor Test Suite — Results
 
 This document summarises the outcome of running the vendored upstream
-tensor test suite (see `NOTICE.md`) against `burn_mlx_local::Mlx`.
+tensor test suite (see `NOTICE.md`) against `burn_mlx::Mlx`.
 
 ## Summary
 
@@ -24,7 +24,7 @@ Current run captured in [`RUN13.log`](./RUN13.log).
 Run reproducibly with:
 
 ```sh
-cargo test -p burn-mlx-local --test upstream_tensor --no-fail-fast -- --test-threads=1
+cargo test -p burn-mlx --test upstream_tensor --no-fail-fast -- --test-threads=1
 ```
 
 ## Cluster fixes (second pass)
@@ -99,7 +99,7 @@ pass of commits on `feature/graph-program`, as described below.
 Run reproducibly with:
 
 ```sh
-cargo test -p burn-mlx-local --test upstream_tensor --no-fail-fast -- --test-threads=1
+cargo test -p burn-mlx --test upstream_tensor --no-fail-fast -- --test-threads=1
 ```
 
 ## Cluster fixes (second pass)
@@ -173,7 +173,7 @@ constraints.
 Run reproducibly with:
 
 ```sh
-cargo test -p burn-mlx-local --test upstream_tensor --no-fail-fast -- --test-threads=1
+cargo test -p burn-mlx --test upstream_tensor --no-fail-fast -- --test-threads=1
 ```
 
 Full output captured in [`FIRST_RUN.log`](./FIRST_RUN.log).
